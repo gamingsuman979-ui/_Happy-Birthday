@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>A Special Birthday Wish</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* ... [Keep the same CSS from your original code] ... */
+  </style>
+</head>
+<body>
+
+  <div class="aurora"></div>
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="progress-bar-container">
+    <div id="progress-bar"></div>
+  </div>
+
+  <main>
+    <!-- Step cards (same as before) -->
+    <!-- ... your HTML for all 5 steps goes here exactly as you had ... -->
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      let scene, camera, renderer, hearts;
+      const heartCount = 25;
+      let finaleRunning = false;
+
+      function initThree() {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+
+        renderer = new THREE.WebGLRenderer({
+          canvas: document.getElementById('bg-canvas'),
+          alpha: true
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 5, 5);
+        scene.add(directionalLight);
+
+        hearts = new THREE.Group();
+        const heartShape = new THREE.Shape();
+        heartShape.moveTo(0.25, 0.25);
+        heartShape.bezierCurveTo(0.25, 0.25, 0.2, 0, 0, 0);
+        heartShape.bezierCurveTo(-0.3, 0, -0.3, 0.35, -0.3, 0.35);
+        heartShape.bezierCurveTo(-0.3, 0.55, -0.1, 0.77, 0.25, 0.95);
+        heartShape.bezierCurveTo(0.6, 0.77, 0.8, 0.55, 0.8, 0.35);
+        heartShape.bezierCurveTo(0.8, 0.35, 0.8, 0, 0.5, 0);
+        heartShape.bezierCurveTo(0.35, 0, 0.25, 0.25, 0.25, 0.25);
+
+        const extrudeSettings = { depth: 0.1, bevelEnabled: true, bevelSegments: 2, steps: 2, bevelSize: 0.05, bevelThickness: 0.05 };
+        const geometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+        const material = new THREE.MeshStandardMaterial({ color: 0xea4c89, metalness: 0.1, roughness: 0.4 });
+
+        for (let i = 0; i < heartCount; i++) {
+          const heart = new THREE.Mesh(geometry, material);
+          heart.position.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+          heart.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+          const scale = Math.random() * 0.5 + 0.2;
+          heart.scale.set(scale, scale, scale);
+          heart.userData.baseY = heart.position.y;
+          heart.userData.sineOffset = Math.random() * Math.PI * 2;
+          hearts.add(heart);
+        }
+
+        scene.add(hearts);
+        animate();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        if (!finaleRunning) {
+          hearts.children.forEach(heart => {
+            heart.rotation.y += 0.005;
+            heart.rotation.x += 0.002;
+            heart.userData.sineOffset += 0.01;
+            heart.position.y = heart.userData.baseY + Math.sin(heart.userData.sineOffset) * 0.2;
+
+            if (heart.position.y > 6) {
+              heart.userData.baseY = -6;
+              heart.position.y = -6;
+            }
+          });
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      window.addEventListener('resize', onWindowResize);
+      initThree();
+
+      const buttons = document.querySelectorAll('.action-button');
+      const numSteps = 5;
+      gsap.set('.step-card', { autoAlpha: 0, scale: 0.8, y: 50 });
+
+      function goToStep(stepNumber) {
+        const currentStep = document.querySelector('.step-card:not([style*="visibility: hidden"])');
+        const nextStep = document.getElementById(`step-${stepNumber}`);
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            if (currentStep && currentStep !== nextStep) {
+              gsap.set(currentStep, { autoAlpha: 0 });
+            }
+          }
+        });
+
+        if (currentStep) {
+          tl.to(currentStep, { autoAlpha: 0, scale: 0.8, duration: 0.4, ease: "power2.in" });
+        }
+
+        tl.to(nextStep, {
+          autoAlpha: 1,
+          scale: 1,
+          y: 0,
+          duration: 0.6,
+          ease: "power2.out"
+        }, currentStep ? "-=0.1" : "+=0");
+
+        tl.from(nextStep.querySelectorAll('h1, h2, p, .icon, .bento-grid, .polaroid-container, .action-button'), {
+          autoAlpha: 0,
+          y: 20,
+          stagger: 0.1,
+          duration: 0.5
+        }, "-=0.4");
+
+        const progress = (stepNumber - 1) / (numSteps - 1);
+        gsap.to('#progress-bar', { width: `${progress * 100}%`, duration: 0.8, ease: "power2.out" });
+      }
+
+      buttons.forEach(button => {
+        button.addEventListener('click', () => {
+          const nextStep = button.dataset.next;
+          if (nextStep) {
+            goToStep(parseInt(nextStep));
+          }
+        });
+      });
+
+      goToStep(1);
+
+      const polaroid = document.getElementById('polaroid');
+      const polaroidContainer = document.querySelector('.polaroid-container');
+
+      polaroidContainer.addEventListener('mousemove', (e) => {
+        const rect = polaroidContainer.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const rotateX = (y / rect.height - 0.5) * -20;
+        const rotateY = (x / rect.width - 0.5) * 20;
+
+        gsap.to(polaroid, {
+          rotationX: rotateX,
+          rotationY: rotateY,
+          rotationZ: -5,
+          transformPerspective: 1000,
+          ease: "power1.out",
+          duration: 0.5
+        });
+      });
+
+      polaroidContainer.addEventListener('mouseleave', () => {
+        gsap.to(polaroid, {
+          rotationX: 0,
+          rotationY: 0,
+          rotationZ: -5,
+          ease: "elastic.out(1, 0.3)",
+          duration: 1
+        });
+      });
+
+      const celebrateBtn = document.getElementById('celebrate-btn');
+      celebrateBtn.addEventListener('click', () => {
+        celebrateBtn.disabled = true;
+
+        const finaleTimeline = gsap.timeline();
+        finaleTimeline
+          .to(celebrateBtn, { autoAlpha: 0, scale: 0.8, duration: 0.3, ease: 'power2.in' })
+          .set('#final-message', { autoAlpha: 1, y: 20 })
+          .to('#final-message', { y: 0, duration: 0.5, ease: 'power2.out' });
+
+        const duration = 5000;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+        function randomInRange(min, max) {
+          return Math.random() * (max - min) + min;
+        }
+
+        const interval = setInterval(function () {
+          const timeLeft = animationEnd - Date.now();
+          if (timeLeft <= 0) return clearInterval(interval);
+          const particleCount = 50 * (timeLeft / duration);
+          confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+          confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+        }, 250);
+
+        // Animate hearts away
+        finaleRunning = true;
+        hearts.children.forEach(heart => {
+          gsap.to(heart.position, {
+            y: heart.position.y + 15,
+            x: heart.position.x + (Math.random() - 0.5) * 5,
+            duration: 4,
+            ease: "power2.inOut",
+            onComplete: () => {
+              if (heart.parent) heart.parent.remove(heart);
+            }
+          });
+          gsap.to(heart.rotation, {
+            y: Math.random() * 20,
+            x: Math.random() * 20,
+            duration: 4,
+            ease: "power2.inOut",
+          });
+        });
+
+        gsap.to('#progress-bar', { width: '100%', duration: 0.8, ease: "power2.out" });
+      });
+    });
+  </script>
+</body>
+</html>
